@@ -11,11 +11,19 @@ int main(int argc, char* argv[]) {
         "8.8.8.8",
         "example.com",
     };
+    int attempts = 1;
     if (argc > 1 && string(argv[1]) == "--help") {
-        cout << "Usage: rttmon\n";
+        cout << "Usage: rttmon [-c count] [--help]\n";
         return 0;
     }
-    cout << "rttmon - target list\n";
+
+    if (argc > 2 && string(argv[1]) == "-c") {
+        attempts = stoi(argv[2]);
+        if (attempts < 1) {
+            attempts = 1;
+        }
+    }
+    cout << "rttmon results\n";
     for (int i = 0; i < count; i++) {
         string cmd = "ping -c 1 -W 1000 " + hosts[i] + " 2>/dev/null";
         FILE* pipe = popen(cmd.c_str(), "r");
