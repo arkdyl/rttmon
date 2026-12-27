@@ -25,29 +25,38 @@ int main(int argc, char* argv[]) {
     }
     cout << "rttmon results\n";
     for (int i = 0; i < count; i++) {
-        string cmd = "ping -c 1 -W 1000 " + hosts[i] + " 2>/dev/null";
-        FILE* pipe = popen(cmd.c_str(), "r");
-        string output = "";
-        char buf[256];
+        double sum = 0.0;
+        int ok = 0;
+        for (int a = 0; a < attempts; a++) {
 
-        if (pipe != nullptr) {
-            while (fgets(buf, sizeof(buf), pipe) != nullptr) {
-                output += buf;
+            string cmd = "ping -c 1 -W 1000 " + hosts[i] + " 2>/dev/null";
+            FILE* pipe = popen(cmd.c_str(), "r");
+            string output = "";
+            char buf[256];
+
+            if (pipe != nullptr) {
+                while (fgets(buf, sizeof(buf), pipe) != nullptr) {
+                    output += buf;
+                }
+                pclose(pipe);
             }
-            pclose(pipe);
-        }
 
-        size_t pos = output.find("time=");
-        if (pos != string::npos) {
-            pos += 5;
-            size_t end = output.find(' ', pos);
-            string rtt = (end != string::npos) ? output.substr(pos, end - pos) : output.substr(pos);
-            cout << hosts[i] << " -> " << rtt << " ms\n"; 
+            size_t pos = output.find("time=");
+            if (pos != string::npos) {
+                pos += 5;
+                size_t end = output.find(' ', pos);
+                string rtt = (end != string::npos) ? output.substr(pos, end - pos) : output.substr(pos);
+                sum += stod(rtt);
+                ok++;
+            }
         }
-
-        else {
-            cout << hosts[i] << " -> timeout\n";
-        }
+            if (ok > 0) {
+                double avg = sum / ok;
+                int loss = ((attempts - ok) * 100) / attempts;
+                cout << hosts[i] << " -> avg " << avg << " ms (" << loss << "% loss)\n";
+            } else {
+                cout << hosts[i] << " -> timeout (100% loss)\n";
+            }
     }
 
     return 0;
